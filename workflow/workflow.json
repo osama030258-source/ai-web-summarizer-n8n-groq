@@ -1,0 +1,180 @@
+{
+  "name": "AI Web Extractor and Summarizer",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -624,
+        64
+      ],
+      "id": "aa883b67-11a8-4bfe-a3a5-ae304b532192",
+      "name": "When chat message received",
+      "webhookId": "c58c7930-da59-4705-bf57-5f2a8523d6a0"
+    },
+    {
+      "parameters": {
+        "method": "=GET",
+        "url": "={{ $json.chatInput }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -352,
+        -16
+      ],
+      "id": "d6dc2f6c-9402-4df4-9c94-f753ede99ffd",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "content",
+              "cssSelector": "body"
+            },
+            {
+              "key": "content",
+              "cssSelector": "body"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        32
+      ],
+      "id": "27a3d65c-598b-41a0-b6a5-3a21c72029d5",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.content;\n\n// Clean up extra whitespace and line breaks\nconst cleanedText = rawText\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .substring(0, 6000);\n\nreturn [\n  {\n    json: {\n      cleanedText: cleanedText\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -48
+      ],
+      "id": "528ecbc6-4544-43ca-b060-89c7b15fc693",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==Summarize the following webpage content clearly in 5 bullet points:\n\n  {{ $json.cleanedText }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        272,
+        -16
+      ],
+      "id": "16051599-f821-483f-a8c6-fe7588081362",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        400,
+        192
+      ],
+      "id": "e53f216b-dd77-4ced-9f01-ef7f455b1799",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Oon9PiOxmKnAh8FD",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9cf64b3f-0e15-4edb-baf1-33c41646b8c7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1f3d52c83d20bf765ce4bf3b83c1deda656ffcdc3585ea48a274e480463f2961"
+  },
+  "nodeGroups": [],
+  "id": "eyT4PNplTyLz9Jok",
+  "tags": []
+}
